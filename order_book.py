@@ -36,7 +36,18 @@ class OrderBook:
         if len(self._orders) > 2000:
             self._orders = {oid: o for oid, o in self._orders.items()
                             if o.status in (OrderStatus.PENDING, OrderStatus.PARTIAL)}
+        self._compact()
         return trades
+
+    def _compact(self):
+        """Heap'lerde biriken iptal/dolmuş girişleri temizler."""
+        if len(self._bids) + len(self._asks) <= 400:
+            return
+        live = (OrderStatus.PENDING, OrderStatus.PARTIAL)
+        for heap in (self._bids, self._asks):
+            heap[:] = [e for e in heap
+                       if e[2] in self._orders and self._orders[e[2]].status in live]
+            heapq.heapify(heap)
 
     def cancel_order(self, order_id: str) -> bool:
         order = self._orders.get(order_id)

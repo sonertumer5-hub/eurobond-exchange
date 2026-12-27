@@ -96,6 +96,17 @@ def _mm_cycle(traders, isin, mid):
                 except Exception:
                     pass
 
+        # Defter şişmesin: tahvil başına en fazla 60 açık MM emri (en eskiler iptal)
+        mm = set(traders)
+        acik = [o for o in list(exchange.all_orders.values())
+                if o.bond_isin == isin and o.user_id in mm
+                and o.status in (OrderStatus.PENDING, OrderStatus.PARTIAL)]
+        for o in sorted(acik, key=lambda o: o.created_at)[:-60]:
+            try:
+                exchange.cancel_order(o.user_id, o.id)
+            except Exception:
+                pass
+
         # Pasif limitler
         for _ in range(random.randint(3, 6)):
             uid  = random.choice(traders)
@@ -149,7 +160,7 @@ def _mm_cycle(traders, isin, mid):
 def _mm_run_bond(traders, isin, mid):
     while True:
         _mm_cycle(traders, isin, mid)
-        time.sleep(2)
+        time.sleep(10)
 
 def _mm_run():
     time.sleep(5)
